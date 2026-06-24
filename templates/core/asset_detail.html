@@ -1,0 +1,511 @@
+{% extends 'base.html' %}
+{% block title %}{{ asset.name }} — Hesabdar{% endblock %}
+{% block content %}
+
+<style>
+  .page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .page-header-left .back-link {
+    font-size: 0.8125rem;
+    color: var(--muted);
+    text-decoration: none;
+    font-weight: 500;
+    display: inline-block;
+    margin-bottom: 0.375rem;
+    transition: color 0.2s;
+  }
+
+  .page-header-left .back-link:hover {
+    color: var(--accent);
+  }
+
+  .page-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.4px;
+    color: var(--text);
+  }
+
+  .page-title small {
+    display: block;
+    font-size: 0.8125rem;
+    font-weight: 400;
+    color: var(--muted);
+    margin-top: 0.125rem;
+  }
+
+  .page-header-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    transition: all 0.2s;
+  }
+
+  .stat-card:hover {
+    box-shadow: var(--shadow);
+    border-color: var(--border-light);
+  }
+
+  .stat-card.highlight {
+    border-color: rgba(251, 191, 36, 0.3);
+    background: linear-gradient(135deg, rgba(251, 191, 36, 0.06) 0%, var(--surface) 100%);
+  }
+
+  .stat-icon {
+    font-size: 1.75rem;
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--surface-elevated);
+    border-radius: var(--radius-sm);
+    flex-shrink: 0;
+  }
+
+  .stat-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--muted);
+    margin-bottom: 0.25rem;
+  }
+
+  .stat-value {
+    font-size: 1.375rem;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    color: var(--text);
+  }
+
+  .stat-value.gold {
+    color: #fbbf24;
+  }
+
+  .stat-unit {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  .note-card {
+    margin-bottom: 1.5rem;
+    padding: 1.25rem;
+  }
+
+  .note-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .note-icon {
+    font-size: 1.125rem;
+  }
+
+  .note-title {
+    font-weight: 600;
+    font-size: 0.875rem;
+    color: var(--text);
+  }
+
+  .note-text {
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    line-height: 1.6;
+  }
+
+  .detail-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 1.25rem;
+    align-items: start;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.25rem;
+  }
+
+  .card-header h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: -0.2px;
+    color: var(--text);
+  }
+
+  .badge-ghost {
+    background: var(--surface-elevated);
+    color: var(--muted);
+    padding: 0.25rem 0.625rem;
+    border-radius: 100px;
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+
+  .chart-wrap {
+    height: 250px;
+    margin-bottom: 1.25rem;
+    position: relative;
+  }
+
+  .chart-wrap canvas {
+    width: 100% !important;
+    height: 100% !important;
+  }
+
+  .history-list {
+    border-top: 1px solid var(--border-light);
+    padding-top: 0.75rem;
+    max-height: 300px;
+    overflow-y: auto;
+  }
+
+  .history-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.625rem 0;
+    border-bottom: 1px solid var(--border-light);
+  }
+
+  .history-item:last-child {
+    border-bottom: none;
+  }
+
+  .history-value {
+    font-weight: 600;
+    font-size: 0.875rem;
+    color: var(--text);
+  }
+
+  .history-note {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 0.125rem;
+  }
+
+  .history-date {
+    font-size: 0.75rem;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .update-card {
+    height: fit-content;
+    position: sticky;
+    top: 1.5rem;
+  }
+
+  .update-card .form-group {
+    margin-bottom: 1rem;
+  }
+
+  .update-card .form-group label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--muted);
+    margin-bottom: 0.375rem;
+  }
+
+  .update-card .form-group input {
+    width: 100%;
+    padding: 0.625rem 0.875rem;
+    border: 2px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 0.875rem;
+    font-family: inherit;
+    background: var(--input-bg, #1a1a25);
+    color: var(--text);
+    transition: all 0.2s;
+    outline: none;
+  }
+
+  .update-card .form-group input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.1);
+    background: var(--surface-elevated);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.5rem 1rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    font-family: inherit;
+    letter-spacing: -0.2px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+    text-decoration: none;
+  }
+
+  .btn-sm {
+    padding: 0.375rem 0.75rem;
+    font-size: 0.75rem;
+  }
+
+  .btn-primary {
+    background: var(--text);
+    color: #0a0a0f;
+  }
+
+  .btn-primary:hover {
+    background: var(--primary-hover);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(255,255,255,0.08);
+  }
+
+  .btn-secondary {
+    background: var(--surface-elevated);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .btn-secondary:hover {
+    background: var(--border-light);
+    border-color: #333;
+  }
+
+  .btn-danger {
+    background: rgba(248, 113, 113, 0.1);
+    color: #f87171;
+    border: 1px solid rgba(248, 113, 113, 0.2);
+  }
+
+  .btn-danger:hover {
+    background: rgba(248, 113, 113, 0.15);
+    border-color: rgba(248, 113, 113, 0.4);
+  }
+
+  .btn-full {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 2rem;
+    color: var(--muted);
+  }
+
+  .empty-icon {
+    font-size: 2.5rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .empty-hint {
+    font-size: 0.8125rem;
+    color: var(--muted);
+    margin-top: 0.25rem;
+  }
+
+  @media (max-width: 768px) {
+    .stats-grid { grid-template-columns: 1fr; }
+    .detail-grid { grid-template-columns: 1fr; }
+    .update-card { position: static; }
+    .page-header { flex-direction: column; }
+    .page-header-actions { width: 100%; }
+    .page-header-actions .btn { flex: 1; justify-content: center; }
+  }
+</style>
+
+<div class="page-header">
+  <div class="page-header-left">
+    <a href="{% url 'asset_list' %}" class="back-link">← Assets</a>
+    <div class="page-title">
+      {{ asset.name }}
+      <small>{{ asset.get_asset_type_display }}{% if asset.symbol %} · {{ asset.symbol }}{% endif %}</small>
+    </div>
+  </div>
+  <div class="page-header-actions">
+    <a href="{% url 'asset_update_value' asset.pk %}" class="btn btn-primary btn-sm">↻ Update Value</a>
+    <a href="{% url 'asset_edit' asset.pk %}" class="btn btn-secondary btn-sm">✎ Edit</a>
+    <a href="{% url 'asset_delete' asset.pk %}" class="btn btn-danger btn-sm">✕ Delete</a>
+  </div>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-icon">📦</div>
+    <div class="stat-content">
+      <div class="stat-label">Quantity Held</div>
+      <div class="stat-value toman-amount">{{ asset.quantity|floatformat:4 }}</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon">💎</div>
+    <div class="stat-content">
+      <div class="stat-label">Unit Value</div>
+      <div class="stat-value gold toman-amount">{{ asset.unit_value_toman|floatformat:0 }} <span class="stat-unit">T</span></div>
+    </div>
+  </div>
+  <div class="stat-card highlight">
+    <div class="stat-icon">💰</div>
+    <div class="stat-content">
+      <div class="stat-label">Total Value</div>
+      <div class="stat-value gold toman-amount">{{ asset.total_value_toman|floatformat:0 }} <span class="stat-unit">T</span></div>
+    </div>
+  </div>
+</div>
+
+{% if asset.notes %}
+<div class="card note-card">
+  <div class="note-header">
+    <span class="note-icon">📝</span>
+    <span class="note-title">Notes</span>
+  </div>
+  <p class="note-text">{{ asset.notes }}</p>
+</div>
+{% endif %}
+
+<div class="detail-grid">
+  <div class="card chart-card">
+    <div class="card-header">
+      <h3>Unit Value History</h3>
+      {% if history %}
+      <span class="badge badge-ghost">{{ history|length }} records</span>
+      {% endif %}
+    </div>
+    {% if history %}
+    <div class="chart-wrap">
+      <canvas id="historyChart"></canvas>
+    </div>
+    <div class="history-list">
+      {% for h in history %}
+      <div class="history-item">
+        <div class="history-left">
+          <div class="history-value toman-amount">{{ h.unit_value_toman|floatformat:0 }} T</div>
+          {% if h.note %}<div class="history-note">{{ h.note }}</div>{% endif %}
+        </div>
+        <div class="history-date">{{ h.recorded_at|date:"Y-m-d H:i" }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">📊</div>
+      <p>No value history recorded yet.</p>
+      <p class="empty-hint">Use the quick update form to log your first entry.</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="card update-card">
+    <div class="card-header">
+      <h3>⚡ Quick Update Value</h3>
+    </div>
+    <form method="post" action="{% url 'asset_update_value' asset.pk %}">
+      {% csrf_token %}
+      <div class="form-group">
+        <label>New Unit Value (Toman)</label>
+        <input type="number" name="unit_value_toman" step="0.01" value="{{ asset.unit_value_toman }}" required>
+      </div>
+      <div class="form-group">
+        <label>Note (optional)</label>
+        <input type="text" name="note" placeholder="e.g. Market rate today">
+      </div>
+      <button type="submit" class="btn btn-primary btn-full">✓ Save & Log</button>
+    </form>
+  </div>
+</div>
+
+<script>
+{% if history %}
+const ctx = document.getElementById('historyChart').getContext('2d');
+const labels = {{ chart_dates|safe }};
+const values = {{ chart_values|safe }};
+new Chart(ctx, {
+  type: 'line',
+  data: {
+    labels,
+    datasets: [{
+      label: 'Unit Value (T)',
+      data: values,
+      borderColor: '#fbbf24',
+      backgroundColor: 'rgba(251, 191, 36, 0.06)',
+      fill: true,
+      tension: 0.4,
+      pointRadius: 3,
+      pointHoverRadius: 6,
+      pointBackgroundColor: '#fbbf24',
+      pointBorderColor: '#0a0a0f',
+      pointBorderWidth: 2,
+      borderWidth: 2,
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { 
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#16161f',
+        titleColor: '#e8e8ed',
+        bodyColor: '#a0a0b0',
+        padding: 10,
+        cornerRadius: 8,
+        displayColors: false,
+        borderColor: '#1e1e2a',
+        borderWidth: 1,
+      }
+    },
+    scales: {
+      x: { 
+        ticks: { color: '#6b6b7b', maxRotation: 45, font: { size: 11 } }, 
+        grid: { color: '#1e1e2a' },
+        border: { color: '#252535' }
+      },
+      y: { 
+        ticks: { color: '#6b6b7b', font: { size: 11 }, callback: v => v.toLocaleString() }, 
+        grid: { color: '#1e1e2a' },
+        border: { color: '#252535' }
+      }
+    }
+  }
+});
+{% endif %}
+</script>
+{% endblock %}

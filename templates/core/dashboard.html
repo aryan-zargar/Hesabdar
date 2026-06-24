@@ -1,0 +1,510 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}Dashboard — Hesabdar{% endblock %}
+{% block content %}
+
+<style>
+  .page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .page-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.4px;
+    color: var(--text);
+  }
+
+  .page-title small {
+    display: block;
+    font-size: 0.8125rem;
+    font-weight: 400;
+    color: var(--muted);
+    margin-top: 0.125rem;
+  }
+
+  .page-header-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-card:hover {
+    border-color: var(--border-light);
+    box-shadow: var(--shadow);
+  }
+
+  .stat-card::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
+
+  .stat-card.gold-accent::after { background: #fbbf24; }
+  .stat-card.green-accent::after { background: #34d399; }
+  .stat-card.red-accent::after { background: #f87171; }
+  .stat-card.net-accent::after { background: {% if net >= 0 %}#34d399{% else %}#f87171{% endif %}; }
+
+  .stat-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--muted);
+    margin-bottom: 0.5rem;
+  }
+
+  .stat-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+
+  .stat-value.gold { color: #fbbf24; }
+  .stat-value.green { color: #34d399; }
+  .stat-value.red { color: #f87171; }
+
+  .stat-value-small {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--muted);
+    margin-left: 0.25rem;
+  }
+
+  .dashboard-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    padding: 1.5rem;
+  }
+
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+  }
+
+  .card-header-title {
+    font-weight: 600;
+    font-size: 1rem;
+    color: var(--text);
+    letter-spacing: -0.2px;
+  }
+
+  .card-header-link {
+    font-size: 0.75rem;
+    color: var(--muted);
+    text-decoration: none;
+    font-weight: 500;
+    transition: color 0.2s;
+  }
+
+  .card-header-link:hover {
+    color: var(--accent);
+  }
+
+  .chart-wrap {
+    height: 240px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .chart-wrap canvas {
+    max-height: 100%;
+  }
+
+  .tx-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--border-light);
+    transition: background 0.15s;
+    border-radius: var(--radius-sm);
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+    margin: 0 -0.5rem;
+  }
+
+  .tx-item:last-child {
+    border-bottom: none;
+  }
+
+  .tx-item:hover {
+    background: var(--surface-elevated);
+  }
+
+  .tx-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .tx-desc {
+    font-size: 0.875rem;
+    color: var(--text);
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .tx-meta {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 0.125rem;
+  }
+
+  .tx-amount {
+    font-weight: 600;
+    font-size: 0.875rem;
+    white-space: nowrap;
+    margin-left: 1rem;
+  }
+
+  .tx-amount.income { color: #34d399; }
+  .tx-amount.expense { color: #f87171; }
+
+  .table-wrap {
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+  }
+
+  thead {
+    background: var(--surface-elevated);
+    border-bottom: 2px solid var(--border);
+  }
+
+  th {
+    padding: 0.625rem 1rem;
+    text-align: left;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  tbody tr {
+    border-bottom: 1px solid var(--border-light);
+    transition: background 0.15s;
+  }
+
+  tbody tr:hover {
+    background: var(--surface-elevated);
+    cursor: pointer;
+  }
+
+  tbody tr:last-child {
+    border-bottom: none;
+  }
+
+  td {
+    padding: 0.75rem 1rem;
+    vertical-align: middle;
+  }
+
+  td strong {
+    color: var(--text);
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 0.2rem 0.5rem;
+    border-radius: 100px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+  }
+
+  .badge-gold { background: rgba(251, 191, 36, 0.15); color: #fbbf24; }
+  .badge-blue { background: rgba(96, 165, 250, 0.15); color: #60a5fa; }
+  .badge-purple { background: rgba(167, 139, 250, 0.15); color: #a78bfa; }
+  .badge-green { background: rgba(52, 211, 153, 0.15); color: #34d399; }
+  .badge-gray { background: rgba(160, 160, 176, 0.1); color: #a0a0b0; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.5rem 1rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    font-family: inherit;
+    letter-spacing: -0.2px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+    text-decoration: none;
+  }
+
+  .btn-sm {
+    padding: 0.375rem 0.75rem;
+    font-size: 0.75rem;
+  }
+
+  .btn-primary {
+    background: var(--text);
+    color: #0a0a0f;
+  }
+
+  .btn-primary:hover {
+    background: var(--primary-hover);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(255,255,255,0.08);
+  }
+
+  .btn-secondary {
+    background: var(--surface-elevated);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .btn-secondary:hover {
+    background: var(--border-light);
+    border-color: #333;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 2rem;
+    color: var(--muted);
+  }
+
+  .empty-state p {
+    margin-bottom: 1rem;
+    font-size: 0.875rem;
+  }
+
+  @media (max-width: 1024px) {
+    .stats-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (max-width: 768px) {
+    .stats-grid {
+      grid-template-columns: 1fr;
+    }
+    .dashboard-grid {
+      grid-template-columns: 1fr;
+    }
+    .page-header {
+      flex-direction: column;
+    }
+    .page-header-actions {
+      width: 100%;
+    }
+    .page-header-actions .btn {
+      flex: 1;
+      justify-content: center;
+    }
+  }
+</style>
+
+<div class="page-header">
+  <div class="page-title">
+    Dashboard
+    <small>Your financial snapshot</small>
+  </div>
+  <div class="page-header-actions">
+    <a href="{% url 'asset_create' %}" class="btn btn-secondary btn-sm">+ Asset</a>
+    <a href="{% url 'transaction_create' %}" class="btn btn-primary btn-sm">+ Transaction</a>
+  </div>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card gold-accent">
+    <div class="stat-label">Total Assets</div>
+    <div class="stat-value gold">{{ total_assets|floatformat:0|intcomma }} <span class="stat-value-small">T</span></div>
+  </div>
+  <div class="stat-card green-accent">
+    <div class="stat-label">Income This Month</div>
+    <div class="stat-value green">{{ month_income|floatformat:0|intcomma }} <span class="stat-value-small">T</span></div>
+  </div>
+  <div class="stat-card red-accent">
+    <div class="stat-label">Expenses This Month</div>
+    <div class="stat-value red">{{ month_expense|floatformat:0|intcomma }} <span class="stat-value-small">T</span></div>
+  </div>
+  <div class="stat-card net-accent">
+    <div class="stat-label">Net This Month</div>
+    <div class="stat-value {% if net >= 0 %}green{% else %}red{% endif %}">{{ net|floatformat:0|intcomma }} <span class="stat-value-small">T</span></div>
+  </div>
+</div>
+
+<div class="dashboard-grid">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-header-title">Asset Breakdown</div>
+    </div>
+    {% if assets %}
+    <div class="chart-wrap">
+      <canvas id="assetChart"></canvas>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <p>No assets yet.</p>
+      <a href="{% url 'asset_create' %}" class="btn btn-primary btn-sm">+ Add your first asset</a>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-header-title">Recent Transactions</div>
+      <a href="{% url 'transaction_list' %}" class="card-header-link">View all →</a>
+    </div>
+    {% if recent_transactions %}
+    {% for tx in recent_transactions %}
+    <div class="tx-item">
+      <div class="tx-info">
+        <div class="tx-desc">{{ tx.description|default:"—" }}</div>
+        <div class="tx-meta">{{ tx.date }} · {{ tx.category.name|default:"Uncategorized" }}</div>
+      </div>
+      <div class="tx-amount {% if tx.transaction_type == 'IN' %}income{% else %}expense{% endif %}">
+        {% if tx.transaction_type == 'IN' %}+{% else %}−{% endif %}{{ tx.amount_toman|floatformat:0|intcomma }} T
+      </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="empty-state" style="padding:1.5rem 0">
+      <p>No transactions yet.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{% if assets %}
+<div class="card">
+  <div class="card-header">
+    <div class="card-header-title">Assets</div>
+    <a href="{% url 'asset_list' %}" class="card-header-link">View all →</a>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Quantity</th>
+          <th>Unit Value</th>
+          <th>Total Value</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for asset in assets|slice:":6" %}
+        <tr onclick="window.location='{% url 'asset_detail' asset.pk %}'">
+          <td>
+            <strong>{{ asset.name }}</strong>
+            {% if asset.symbol %}<span style="color:var(--muted);font-size:0.6875rem;margin-left:0.375rem;">{{ asset.symbol }}</span>{% endif %}
+          </td>
+          <td>
+            <span class="badge {% if asset.asset_type == 'GOLD' %}badge-gold{% elif asset.asset_type == 'FOREX' %}badge-blue{% elif asset.asset_type == 'STOCK' %}badge-purple{% elif asset.asset_type == 'BANK' %}badge-green{% else %}badge-gray{% endif %}">
+              {{ asset.get_asset_type_display }}
+            </span>
+          </td>
+          <td>{{ asset.quantity|floatformat:4|intcomma }}</td>
+          <td>{{ asset.unit_value_toman|floatformat:0|intcomma }} T</td>
+          <td style="font-weight:600">{{ asset.total_value_toman|floatformat:0|intcomma }} T</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<script>
+{% if assets %}
+const ctx = document.getElementById('assetChart').getContext('2d');
+new Chart(ctx, {
+  type: 'doughnut',
+  data: {
+    labels: {{ asset_chart_labels|safe }},
+    datasets: [{
+      data: {{ asset_chart_values|safe }},
+      backgroundColor: ['#fbbf24','#60a5fa','#a78bfa','#34d399','#f87171','#fb923c','#e879f9'],
+      borderColor: '#111118',
+      borderWidth: 3,
+      hoverBorderColor: '#1e1e2a',
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    cutout: '65%',
+    plugins: {
+      legend: { 
+        position: 'bottom', 
+        labels: { 
+          color: '#a0a0b0', 
+          font: { size: 11 },
+          padding: 16,
+          usePointStyle: true,
+          pointStyleWidth: 8,
+        } 
+      },
+      tooltip: {
+        backgroundColor: '#16161f',
+        titleColor: '#e8e8ed',
+        bodyColor: '#a0a0b0',
+        padding: 10,
+        cornerRadius: 8,
+        borderColor: '#1e1e2a',
+        borderWidth: 1,
+        callbacks: {
+          label: function(context) {
+            return ' ' + context.label + ': ' + context.parsed.toLocaleString() + ' T';
+          }
+        }
+      }
+    }
+  }
+});
+{% endif %}
+</script>
+{% endblock %}

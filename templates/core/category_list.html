@@ -1,0 +1,242 @@
+{% extends 'base.html' %}
+{% block title %}Categories — Hesabdar{% endblock %}
+{% block content %}
+
+<style>
+  .page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .page-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.4px;
+    color: var(--text);
+  }
+
+  .categories-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    padding: 1.5rem;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    margin-bottom: 1rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border-light);
+  }
+
+  .card-header-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+  }
+
+  .card-header-icon.income {
+    background: rgba(52, 211, 153, 0.12);
+    color: #34d399;
+  }
+
+  .card-header-icon.expense {
+    background: rgba(248, 113, 113, 0.12);
+    color: #f87171;
+  }
+
+  .card-header-title {
+    font-weight: 600;
+    font-size: 1rem;
+    color: var(--text);
+    letter-spacing: -0.2px;
+  }
+
+  .card-header-count {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-left: auto;
+    background: var(--surface-elevated);
+    padding: 0.25rem 0.625rem;
+    border-radius: 100px;
+    font-weight: 500;
+  }
+
+  .category-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--border-light);
+    transition: all 0.15s;
+    border-radius: var(--radius-sm);
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+    margin: 0 -0.5rem;
+  }
+
+  .category-item:last-child {
+    border-bottom: none;
+  }
+
+  .category-item:hover {
+    background: var(--surface-elevated);
+  }
+
+  .category-info {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .category-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+    box-shadow: 0 0 8px currentColor;
+  }
+
+  .category-name {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--text);
+    letter-spacing: -0.2px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.5rem 1rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    font-family: inherit;
+    letter-spacing: -0.2px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+    text-decoration: none;
+  }
+
+  .btn-sm {
+    padding: 0.3125rem 0.625rem;
+    font-size: 0.75rem;
+  }
+
+  .btn-primary {
+    background: var(--text);
+    color: #0a0a0f;
+  }
+
+  .btn-primary:hover {
+    background: var(--primary-hover);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(255,255,255,0.08);
+  }
+
+  .btn-danger-ghost {
+    background: transparent;
+    color: var(--muted);
+    border-radius: var(--radius-sm);
+    opacity: 0;
+    transition: all 0.2s;
+  }
+
+  .category-item:hover .btn-danger-ghost {
+    opacity: 1;
+    color: #f87171;
+  }
+
+  .btn-danger-ghost:hover {
+    background: rgba(248, 113, 113, 0.1);
+  }
+
+  .empty-message {
+    text-align: center;
+    padding: 2rem 1rem;
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+
+  @media (max-width: 768px) {
+    .categories-grid {
+      grid-template-columns: 1fr;
+    }
+    .btn-danger-ghost {
+      opacity: 1;
+    }
+  }
+</style>
+
+<div class="page-header">
+  <div class="page-title">Categories</div>
+  <a href="{% url 'category_create' %}" class="btn btn-primary">+ Add Category</a>
+</div>
+
+<div class="categories-grid">
+  <!-- Income Categories -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-header-icon income">↑</div>
+      <div class="card-header-title">Income</div>
+      {% with income_count=0 %}
+      {% for cat in categories %}{% if cat.transaction_type == 'IN' %}{{ income_count|add:1 }}{% endif %}{% endfor %}
+      {% endwith %}
+    </div>
+    {% for cat in categories %}
+    {% if cat.transaction_type == 'IN' %}
+    <div class="category-item">
+      <div class="category-info">
+        <span class="category-dot" style="background:{{ cat.color }}; color:{{ cat.color }};"></span>
+        <span class="category-name">{{ cat.name }}</span>
+      </div>
+      <a href="{% url 'category_delete' cat.pk %}" class="btn btn-danger-ghost btn-sm" title="Delete category">✕</a>
+    </div>
+    {% endif %}
+    {% empty %}
+    <div class="empty-message">No income categories yet</div>
+    {% endfor %}
+  </div>
+
+  <!-- Expense Categories -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-header-icon expense">↓</div>
+      <div class="card-header-title">Expenses</div>
+    </div>
+    {% for cat in categories %}
+    {% if cat.transaction_type == 'OUT' %}
+    <div class="category-item">
+      <div class="category-info">
+        <span class="category-dot" style="background:{{ cat.color }}; color:{{ cat.color }};"></span>
+        <span class="category-name">{{ cat.name }}</span>
+      </div>
+      <a href="{% url 'category_delete' cat.pk %}" class="btn btn-danger-ghost btn-sm" title="Delete category">✕</a>
+    </div>
+    {% endif %}
+    {% empty %}
+    <div class="empty-message">No expense categories yet</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

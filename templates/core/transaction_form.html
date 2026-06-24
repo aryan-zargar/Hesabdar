@@ -1,0 +1,381 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}{{ action }} — Hesabdar{% endblock %}
+{% block content %}
+
+<style>
+  .page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .page-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.4px;
+    color: var(--text);
+  }
+
+  .form-container {
+    display: grid;
+    grid-template-columns: 1fr 280px;
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .form-card {
+    padding: 2rem;
+  }
+
+  .form-section {
+    margin-bottom: 1.75rem;
+    padding-bottom: 1.75rem;
+    border-bottom: 1px solid var(--border-light);
+  }
+
+  .form-section:last-of-type {
+    margin-bottom: 1.5rem;
+    padding-bottom: 0;
+    border-bottom: none;
+  }
+
+  .form-section-title {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--muted);
+    margin-bottom: 1rem;
+  }
+
+  .form-group {
+    margin-bottom: 1.125rem;
+  }
+
+  .form-group label {
+    display: block;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 0.375rem;
+    letter-spacing: -0.2px;
+    text-transform: uppercase;
+  }
+
+  .form-group input,
+  .form-group select,
+  .form-group textarea {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    border: 2px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 0.9375rem;
+    font-family: inherit;
+    background: var(--input-bg, #1a1a25);
+    color: var(--text);
+    transition: all 0.2s;
+    outline: none;
+  }
+
+  .form-group input:focus,
+  .form-group select:focus,
+  .form-group textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.1);
+    background: var(--surface-elevated);
+  }
+
+  .form-group select {
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b6b7b' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.875rem center;
+    padding-right: 2.25rem;
+  }
+
+  .form-group textarea {
+    min-height: 90px;
+    resize: vertical;
+  }
+
+  .form-group input::placeholder,
+  .form-group textarea::placeholder {
+    color: #555568;
+  }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+
+  .form-error {
+    color: #f87171;
+    font-size: 0.75rem;
+    margin-top: 0.25rem;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .form-error::before {
+    content: '⚠';
+  }
+
+  /* Bank account info banner */
+  .bank-link-info {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.875rem 1rem;
+    background: rgba(129, 140, 248, 0.06);
+    border: 1px solid rgba(129, 140, 248, 0.15);
+    border-radius: var(--radius-sm);
+    margin-bottom: 1rem;
+    font-size: 0.8125rem;
+    color: var(--text-secondary);
+    line-height: 1.5;
+  }
+
+  .bank-link-info .icon {
+    font-size: 1.125rem;
+    flex-shrink: 0;
+    margin-top: 0.125rem;
+  }
+
+  .bank-link-info strong {
+    color: var(--accent);
+  }
+
+  .form-actions {
+    display: flex;
+    gap: 0.75rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border-light);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.625rem 1.25rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.875rem;
+    font-weight: 600;
+    font-family: inherit;
+    letter-spacing: -0.2px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+    text-decoration: none;
+  }
+
+  .btn-sm {
+    padding: 0.375rem 0.75rem;
+    font-size: 0.75rem;
+  }
+
+  .btn-primary {
+    background: var(--text);
+    color: #0a0a0f;
+  }
+
+  .btn-primary:hover {
+    background: var(--primary-hover);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(255,255,255,0.08);
+  }
+
+  .btn-secondary {
+    background: var(--surface-elevated);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .btn-secondary:hover {
+    background: var(--border-light);
+    border-color: #333;
+  }
+
+  /* Info sidebar */
+  .info-card {
+    padding: 1.25rem;
+  }
+
+  .info-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--border-light);
+  }
+
+  .info-icon {
+    font-size: 1rem;
+  }
+
+  .info-title {
+    font-weight: 600;
+    font-size: 0.875rem;
+    color: var(--text);
+  }
+
+  .info-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.5rem 0;
+    font-size: 0.8125rem;
+  }
+
+  .info-label {
+    color: var(--muted);
+  }
+
+  .info-value {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  .no-accounts-message {
+    font-size: 0.8125rem;
+    color: var(--muted);
+    text-align: center;
+    padding: 1rem 0;
+    line-height: 1.5;
+  }
+
+  .no-accounts-message a {
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 500;
+  }
+
+  .no-accounts-message a:hover {
+    text-decoration: underline;
+  }
+
+  @media (max-width: 768px) {
+    .form-container {
+      grid-template-columns: 1fr;
+    }
+    .form-row {
+      grid-template-columns: 1fr;
+    }
+    .form-card {
+      padding: 1.25rem;
+    }
+    .form-actions {
+      flex-direction: column;
+    }
+    .form-actions .btn {
+      justify-content: center;
+    }
+  }
+</style>
+
+<div class="page-header">
+  <div class="page-title">{{ action }}</div>
+  <a href="{% url 'transaction_list' %}" class="btn btn-secondary btn-sm">← Back</a>
+</div>
+
+<div class="form-container">
+  <div class="card form-card">
+    <form method="post">
+      {% csrf_token %}
+      
+      <div class="form-section">
+        <div class="form-section-title">Transaction Details</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Type</label>
+            {{ form.transaction_type }}
+          </div>
+          <div class="form-group">
+            <label>Date</label>
+            {{ form.date }}
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Amount (Toman)</label>
+          {{ form.amount_toman }}
+          {% if form.amount_toman.errors %}<div class="form-error">{{ form.amount_toman.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="form-group">
+          <label>Category</label>
+          {{ form.category }}
+        </div>
+      </div>
+
+      <div class="form-section">
+        <div class="form-section-title">Bank Account (Optional)</div>
+        
+        {% if form.linked_asset.field.queryset.exists %}
+        <div class="bank-link-info">
+          <span class="icon">🏦</span>
+          <span>Linking this transaction to a <strong>bank account</strong> will automatically update its balance. Income adds to the balance, expenses deduct from it.</span>
+        </div>
+        <div class="form-group">
+          <label>Link to Bank Account</label>
+          {{ form.linked_asset }}
+        </div>
+        {% else %}
+        <div class="bank-link-info">
+          <span class="icon">ℹ️</span>
+          <span>You don't have any bank account assets yet. <a href="{% url 'asset_create' %}">Create a bank account</a> first to link transactions to it.</span>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="form-section">
+        <div class="form-section-title">Additional Info</div>
+        <div class="form-group">
+          <label>Description</label>
+          {{ form.description }}
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">✓ {{ action }}</button>
+        <a href="{% url 'transaction_list' %}" class="btn btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+
+  <!-- Info Sidebar -->
+  <div class="card info-card">
+    <div class="info-header">
+      <span class="info-icon">💡</span>
+      <span class="info-title">Quick Tips</span>
+    </div>
+    <div class="info-row">
+      <span class="info-label">Income</span>
+      <span class="info-value" style="color:#34d399;">Adds to balance</span>
+    </div>
+    <div class="info-row">
+      <span class="info-label">Expense</span>
+      <span class="info-value" style="color:#f87171;">Deducts balance</span>
+    </div>
+    <div class="info-row">
+      <span class="info-label">No account?</span>
+      <span class="info-value">
+        <a href="{% url 'asset_create' %}" style="color:var(--accent);text-decoration:none;font-size:0.75rem;">Create one →</a>
+      </span>
+    </div>
+  </div>
+</div>
+{% endblock %}

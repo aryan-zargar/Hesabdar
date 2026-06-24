@@ -1,0 +1,207 @@
+{% extends 'base.html' %}
+{% block title %}Update Value — {{ asset.name }}{% endblock %}
+{% block content %}
+
+<style>
+  .page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .page-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.4px;
+    color: var(--text);
+  }
+
+  .page-title small {
+    display: block;
+    font-size: 0.8125rem;
+    font-weight: 400;
+    color: var(--muted);
+    margin-top: 0.25rem;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    padding: 2rem;
+    max-width: 560px;
+  }
+
+  .current-value-banner {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1rem 1.25rem;
+    background: rgba(251, 191, 36, 0.06);
+    border: 1px solid rgba(251, 191, 36, 0.2);
+    border-radius: var(--radius-sm);
+    margin-bottom: 1.5rem;
+  }
+
+  .current-value-icon {
+    font-size: 1.5rem;
+    flex-shrink: 0;
+  }
+
+  .current-value-text {
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+  }
+
+  .current-value-text strong {
+    color: #fbbf24;
+    font-weight: 700;
+  }
+
+  .current-value-hint {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 0.125rem;
+  }
+
+  .form-group {
+    margin-bottom: 1.25rem;
+  }
+
+  .form-group label {
+    display: block;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 0.375rem;
+    letter-spacing: -0.2px;
+    text-transform: uppercase;
+  }
+
+  .form-group input,
+  .form-group textarea {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    border: 2px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 0.9375rem;
+    font-family: inherit;
+    background: var(--input-bg, #1a1a25);
+    color: var(--text);
+    transition: all 0.2s;
+    outline: none;
+  }
+
+  .form-group input:focus,
+  .form-group textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.1);
+    background: var(--surface-elevated);
+  }
+
+  .form-group textarea {
+    min-height: 80px;
+    resize: vertical;
+  }
+
+  .form-group input::placeholder,
+  .form-group textarea::placeholder {
+    color: #555568;
+  }
+
+  .form-actions {
+    display: flex;
+    gap: 0.75rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border-light);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.625rem 1.25rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.875rem;
+    font-weight: 600;
+    font-family: inherit;
+    letter-spacing: -0.2px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+    text-decoration: none;
+  }
+
+  .btn-primary {
+    background: var(--text);
+    color: #0a0a0f;
+  }
+
+  .btn-primary:hover {
+    background: var(--primary-hover);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(255,255,255,0.08);
+  }
+
+  .btn-secondary {
+    background: var(--surface-elevated);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .btn-secondary:hover {
+    background: var(--border-light);
+    border-color: #333;
+  }
+
+  @media (max-width: 480px) {
+    .card {
+      padding: 1.25rem;
+    }
+    .form-actions {
+      flex-direction: column;
+    }
+    .form-actions .btn {
+      justify-content: center;
+    }
+  }
+</style>
+
+<div class="page-header">
+  <div class="page-title">
+    Update Value
+    <small>{{ asset.name }}</small>
+  </div>
+  <a href="{% url 'asset_detail' asset.pk %}" class="btn btn-secondary btn-sm">← Back</a>
+</div>
+
+<div class="card">
+  <div class="current-value-banner">
+    <span class="current-value-icon">💎</span>
+    <div>
+      <div class="current-value-text">
+        Current value: <strong class="toman-amount">{{ asset.unit_value_toman|floatformat:0 }} T</strong> per unit
+      </div>
+      <div class="current-value-hint">Updating will log the change to history.</div>
+    </div>
+  </div>
+
+  <form method="post">
+    {% csrf_token %}
+    {% for field in form %}
+    <div class="form-group">
+      <label>{{ field.label }}</label>
+      {{ field }}
+    </div>
+    {% endfor %}
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">✓ Save & Log</button>
+      <a href="{% url 'asset_detail' asset.pk %}" class="btn btn-secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
