@@ -55,7 +55,7 @@ DATABASES = {
         'ENGINE': 'django.db.backends.postgresql',
         'NAME': 'hesabdar_db',
         'USER': 'postgres',
-        'PASSWORD': 'your password here',
+        'PASSWORD': '473129aa',
         'HOST': 'localhost',
         'PORT': '5432',
     }
